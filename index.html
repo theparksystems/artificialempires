@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARTIFICIAL EMPIRE</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%23f2ead8'/%3E%3Cpolygon points='50,8 92,92 8,92' fill='%23c62f1d'/%3E%3Ccircle cx='50' cy='68' r='12' fill='%2316130e'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css"></head>
+<body>
+
+<section id="screen-home" class="screen">
+  <div class="home-grid">
+    <div class="home-left">
+      <div class="kicker">PARKSYSTEMS &middot; A LOCAL MODEL EMPIRE GAME</div>
+      <h1>ARTI<br>FICIAL<br><span>EMPIRE</span></h1>
+      <p class="tag">Three rival leaders. Each one can be a different AI model running on your own machine. They talk first. Then they move.</p>
+      <div id="home-ollama" class="ollama">Checking for local models...</div>
+      <div id="home-recovery" class="ollama hidden" role="alert"></div>
+    </div>
+    <div class="home-right">
+      <div id="home-leaders"></div>
+      <nav class="menu">
+        <button id="btn-continue" class="big go">Continue</button>
+        <button id="btn-new" class="big">New Game</button>
+        <button id="btn-load" class="big">Load Game</button>
+        <button id="btn-how" class="big">How to Play</button>
+        <button id="btn-settings" class="big">Settings</button>
+      </nav>
+      <div class="version" id="home-version"></div>
+    </div>
+  </div>
+</section>
+
+<section id="screen-setup" class="screen hidden">
+  <div class="page">
+    <h2>NEW GAME</h2>
+    <div class="setup-grid">
+      <div>
+        <h3>THE CONTINENT</h3>
+        <label>Map size <select id="setup-size"></select></label>
+        <label>Difficulty <select id="setup-difficulty"></select></label>
+        <div id="difficulty-note" class="note"></div>
+        <label>Game length <select id="setup-length"></select></label>
+        <label>Leader chat <select id="setup-cadence">
+          <option value="quiet">Quiet, about every 4 turns, staggered</option>
+          <option value="normal">Normal, about every 2 turns, staggered</option>
+          <option value="chatty">Chatty, consulted every turn</option>
+        </select></label>
+        <label>The Hollow <select id="setup-wilds">
+          <option value="on">Camps, raiders and Old Relay ruins</option>
+          <option value="off">Off, empires only</option>
+        </select></label>
+        <label>Endings <span id="setup-victories" class="note">
+          <label style="display:inline"><input type="checkbox" id="vic-science" checked> Array</label>
+          <label style="display:inline"><input type="checkbox" id="vic-culture" checked> Culture</label>
+          <label style="display:inline"><input type="checkbox" id="vic-domination" checked> Domination</label>
+          <label style="display:inline"><input type="checkbox" id="vic-diplomacy" checked> Council</label>
+          <br>Conquest and score always stand.</span></label>
+        <details><summary><b>Scenario JSON, optional</b></summary>
+          <textarea id="setup-scenario" rows="4" style="width:100%" placeholder='{"name":"Rich start","seed":"gold1","startingGold":200,"startingTechs":["agri"],"bonusUnits":["worker"],"victories":["science","culture"]}'></textarea>
+          <p class="note">Data only, validated field by field. Allowed: name, seed, size, length, difficulty, wilds, victories, startingGold, rivalGold, startingTechs, bonusUnits, note. A bad field is refused, never half applied.</p>
+        </details>
+        <label>Seed <span class="seedrow"><input id="setup-seed" maxlength="24">
+          <button id="btn-seed-random" type="button">Random</button></span></label>
+        <p class="note">Same seed, same continent. Leaders are also consulted at once when you speak to them, attack them, or war and peace move.</p>
+        <p class="note">You are PARKS: +1 science in every city. Six ways to win: conquest, domination, culture, the Relay Array, a council vote, or score when the age ends. Lose your last city and you are done.</p>
+      </div>
+      <div>
+        <h3>WHO PLAYS WHOM</h3>
+        <div id="setup-ollama" class="ollama"></div>
+        <div id="council-warning" class="note"></div>
+        <button id="btn-recommended-models" class="hidden"></button>
+        <div id="leader-cards"></div>
+        <button id="btn-refresh-models">Refresh model list</button>
+        <p class="note">Any model Ollama has installed shows up here, including custom models you tuned yourself. The same model may play several leaders. No model means the built in governor, which plays the full game silently. No canned lines: if a leader speaks, a model wrote it. Real laptop test: gemma3:4b answered, cold llama3.1:8b and a swapping qwen2.5:14b timed out. Same small model for everyone, or 4B and under each, is the sweet spot. Model councils are staggered. Heavy sets preload the first leader and name the cold models. Version 1.02.</p>
+      </div>
+    </div>
+    <div class="page-actions">
+      <button id="btn-setup-back">Back</button>
+      <button id="btn-start" class="go big">Start the age</button>
+    </div>
+  </div>
+</section>
+
+<section id="screen-help" class="screen hidden">
+  <div class="page narrow">
+    <h2>HOW TO PLAY</h2>
+    <div id="help-body">
+      <h3>The loop</h3>
+      <p>Move units, found cities, pick what every city builds and what your empire researches, then end the turn. Each rival leader then speaks in the world chat first, and only after speaking do their orders land and their units move. If a local model plays them, it reads the recent chat, its grudges, and the state of the map. The engine owns all math and rules. A model can only talk and pick from legal options.</p>
+      <h3>Talking</h3>
+      <p>Type in the right panel any time, even while rivals think. Use the selector or just say a name, like "Vex, that border is mine." Threats, insults, peace talk and tribute are remembered. Relations, wars and grudges are real state, shown in the Relations panel.</p>
+      <h3>Cities</h3>
+      <p>A Settler founds a city at least 4 tiles from every other city. Citizens work tiles around the city or become specialists, so wheat, iron, rivers and roads matter. Food grows population, production builds, and commerce becomes science, luxury or tax. One unit per tile. A city is always clickable, even with a garrison on it.</p>
+      <h3>The screens</h3>
+      <p>The strip over the map opens the whole empire while world chat stays live. T is the tech tree, era by era, and clicking a distant tech queues the full path. A is the advisors: sliders, government, cities, army, rivals, trade, culture, every victory and demographics. Click your city, or press Y, for the city screen with worked tiles, specialists, corruption in red, the production queue and rush buying. B is the bargaining table plus espionage. G graphs history. I opens the Archive, generated from the engine data so it cannot lie. Esc closes a screen.</p>
+      <h3>Money and mood</h3>
+      <p>Each city makes one commerce stream. Corruption takes its cut first, then your sliders split the rest between science, luxury and tax in 10 percent steps. Buildings and big armies cost upkeep every turn. Unhappy citizens past your happy faces put a city in disorder at half output. Luxuries, shrines, garrisons, entertainers and the luxury slider all push back. Workers build roads, farms and mines, and can automate. Culture grows borders and can flip a neglected border city, so watch the loyalty number.</p>
+      <h3>Deals</h3>
+      <p>Gold, gold per turn, techs, surplus resources, maps, passage, peace and alliances all sit on one table. The engine prices both sides in the open. Ongoing deals run 6 turns. Tear one up early and rivals demand lump sums for 20 turns. Leaders also send offers to you. Espionage turns gold into maps, techs or burned production, and getting caught goes in the chat.</p>
+      <h3>War</h3>
+      <p>Select a military unit next to an enemy and the panel shows the expected damage before you commit. Attacking at peace declares war. Forest, hills, rivers, fortifying, walls and garrisons all defend. Units earn experience, promote to veteran and elite, and upgrade for gold inside your borders. Catapults, cannons and ships bombard at range but can never kill. Somebody still has to walk in. Settlers cannot attack. A civ falls only when its last city falls.</p>
+      <h3>The Hollow</h3>
+      <p>Camps sit away from every start and send raiders on a slow clock, faster on Emperor. Raiders hunt Settlers and Workers first, then cities, and pillage instead of capturing. Attack a camp from beside it to clear it for gold. Old Relay ruins pay gold, a map, an early tech or a unit to whoever walks in first. You can turn the whole system off in setup.</p>
+      <h3>Winning</h3>
+      <p>Six endings. Conquest, domination of land and people, culture far past the next rival, three Relay Array parts in different cities, a council vote your relations can actually win, or score when the age ends. The Victory advisor shows every empire against every ending, which is where endgame wars come from.</p>
+      <h3>Controls</h3>
+      <p>Click to select, click a highlighted tile to move. Drag to pan, wheel to zoom, click the minimap to jump. Enter or Space ends the turn, N next idle unit, F fortify, S skip unit, T tech tree, A advisors, Y city, B bargaining table, G graphs, I Archive, V victory tracker, Esc close or deselect, H help, C centre capital, U undo up to 10 actions, M music, arrow keys move a map cursor, Shift and arrows pan, plus and minus zoom, 0 fits the map, Esc during a rival turn skips waiting. Explored rival and raider moves play back each turn, nearest action first. Skip waiting cuts playback, and rival turn speed sets the pace. Keys pause while you type in chat.</p>
+      <h3>Notes, saves and sound</h3>
+      <p>After the first game guide, one advisor note at a time waits for the moment a system matters, an unlinked city, a Legend, rail, the last ten turns, and each shows once. Autosave runs every turn with three turn start autosaves behind it. If a session dies or the main autosave is damaged, the home screen says so and offers the good copy. The score is generated in code, changes with the era, and drops to a lower minor pulse while you are at war. M toggles it.</p>
+      <h3>Models</h3>
+      <p>Ollama is optional. With it running, every installed model appears in setup, custom Tuner models included. Chat first: plain text with the lean social board, streamed in as the model writes, then at most two tiny segregated decision calls, only for categories that are due. If the chat call fails the leader says nothing and a SYSTEM note says why. There are no canned leader lines. Timeout means silence, 60 seconds for a cold load to say a first word, and Relations shows the exact last prompt, responses and timings.</p>
+    </div>
+    <div class="page-actions"><button id="btn-help-back" class="go">Back</button></div>
+  </div>
+</section>
+
+<section id="screen-settings" class="screen hidden">
+  <div class="page narrow">
+    <h2>SETTINGS</h2>
+    <div id="settings-list"></div>
+    <div class="page-actions"><button id="btn-settings-back" class="go">Back</button></div>
+  </div>
+</section>
+
+<section id="screen-game" class="screen hidden">
+  <header id="topbar">
+    <div class="brand">ARTIFICIAL <span>EMPIRE</span></div>
+    <div id="tb-turn" class="stat"></div>
+    <div id="tb-gold" class="stat" title="Gold and gold per turn after upkeep"></div>
+    <div id="tb-sci" class="stat" title="Science per turn and current research"></div>
+    <div id="tb-culture" class="stat" title="Culture, era and government"></div>
+    <div id="tb-score" class="stat"></div>
+    <div id="tb-victory" class="stat grow"></div>
+    <button id="btn-relations">Relations</button>
+    <button id="btn-saves">Save</button>
+    <button id="btn-game-settings">Settings</button>
+    <button id="btn-menu">Home</button>
+  </header>
+  <div id="game-grid">
+    <main id="map-col">
+      <nav id="screen-nav">
+        <button id="btn-tech" title="Tech tree by era. Click a distant tech to queue the path (T)">Tech tree <small>T</small></button>
+        <button id="btn-advisors" title="Sliders, government, cities, army, rivals, culture, victory (A)">Advisors <small>A</small></button>
+        <button id="btn-city" title="Worked tiles, specialists, queue, rush buying (Y)">City <small>Y</small></button>
+        <button id="btn-trade" title="Deals priced in the open, plus espionage (B)">Trade <small>B</small></button>
+        <button id="btn-graphs" title="History graphs and demographics (G)">Graphs <small>G</small></button>
+        <button id="btn-archive" title="Every rule, generated from the engine (I)">Archive <small>I</small></button>
+        <button id="btn-events" title="Turn log with map jumps">Events</button>
+        <span id="nav-alert"></span>
+      </nav>
+      <section id="panel" class="hidden">
+        <div id="panel-head"><div><h2 id="panel-title"></h2><div id="panel-sub"></div></div>
+          <button id="btn-panel-close">Back to map (Esc)</button></div>
+        <div id="panel-body"></div>
+      </section>
+      <div id="map-wrap">
+        <canvas id="map" tabindex="0" role="application" aria-label="Game map. Arrow keys move the cursor, Enter ends the turn, N picks the next idle unit."></canvas>
+        <canvas id="minimap" width="168" height="120" title="Click to jump"></canvas>
+        <div id="objectives" class="hidden"></div>
+        <div id="turn-banner" class="hidden"></div>
+        <div id="notif"></div>
+        <div id="popup" class="hidden"></div>
+      </div>
+      <div id="advisor" aria-live="polite"></div>
+      <div id="bottom">
+        <div id="selection">Click a unit, a city, or any tile.</div>
+        <div id="turn-controls">
+          <div id="ai-progress" class="note"></div>
+          <button id="btn-skip-ai" title="Stop waiting on a model and cut playback" class="hidden">Skip waiting</button>
+          <button id="btn-undo" title="Take back up to 10 actions this turn (U)" disabled>Undo last move</button>
+          <button id="btn-next">Next unit (N)</button>
+          <button id="btn-end" class="go">End turn</button>
+        </div>
+      </div>
+    </main>
+    <aside id="chat-col">
+      <div id="relations-strip"></div>
+      <h3 class="chat-title">WORLD CHAT</h3>
+      <div id="chat-log"></div>
+      <div id="thinking" class="hidden"></div>
+      <div id="chat-form">
+        <select id="chat-to" title="Who are you talking to">
+          <option value="">Everyone</option>
+        </select>
+        <input id="chat-input" maxlength="300" placeholder="Talk to them...">
+        <button id="btn-chat-send" class="go">Send</button>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<div id="modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div id="modal-card">
+  <div id="modal-head"><h2 id="modal-title"></h2><button id="btn-modal-close">Close</button></div>
+  <div id="modal-body"></div>
+</div></div>
+
+<script src="/engine.js"></script>
+<script src="/app.js"></script>
+<script src="/screens.js"></script>
+</body></html>

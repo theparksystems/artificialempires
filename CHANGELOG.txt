@@ -1,0 +1,125 @@
+ARTIFICIAL EMPIRE CHANGELOG
+
+1.02, pre-test QA, chat rendering
+- Streamed tokens were only going to a one line progress readout under
+  the map. They now stream into the world chat itself as a live leader
+  bubble, and the final saved line replaces that bubble exactly once.
+  Errors, timeouts and Skip waiting clear the bubble; a partial never
+  lingers and never becomes a saved line.
+- A model that answered the chat call with empty text failed silently.
+  It now gets the same plain SYSTEM note as every other failure, and
+  the governor moves that leader. No line is written for them.
+- Verified in a real headless Chromium against a mock Ollama: setup,
+  heavy set warning, Gemma all three, preload, streaming, decisions,
+  save and load, empty, 500, hang, mid-stream error, skip, Ollama off,
+  zero models, no console errors.
+
+1.01, speed honesty
+- Build numbering starts here: 1.01, next build 1.02. Internal game
+  lineage below was called 2.7.
+- No artificial delay existed, but headers were not flushed until
+  Ollama replied and heavy model sets silently skipped preload.
+  Headers and a sent event now flush immediately, sockets use NoDelay,
+  and chat and decisions both stream token by token.
+- Heavy sets preload the first leader in the background and name cold
+  models and why. Setup makes remembered heavy picks loud, with cold
+  load estimates and a one click gemma3:4b fix.
+- Per call timings in progress and Relations: sent, first byte, Ollama
+  headers, first token, total, load, prompt tokens, generated tokens
+  and tokens per second from Ollama metrics.
+- Decisions are one plain option id, 8 token cap, no JSON mode.
+  Ambiguous replies fail to the governor, never a guess. No canned lines.
+
+2.7, decision tree and prompt diet
+- No standard board pre prompt. Chat is lean and social. Diplomacy,
+  government, research, strategy and economy are separate due only
+  cases with their own rules, facts and legal options. At most two
+  decisions a council; nothing due means no decision call.
+- Models now own government, research and economy as well as
+  diplomacy and strategy. Production, workers, movement, combat,
+  trade pricing and espionage stay engine work.
+- Turn 1 chat is about 150 tokens, not 600. Decision examples are
+  about 120 to 175 tokens. Chat cap 50, pick cap 32. Streaming,
+  silent governors and no canned lines unchanged.
+
+2.6, model pipeline, no canned lines
+- Every preloaded leader line removed, chat, deal offers and end
+  screen. If a model did not write it, the leader does not say it.
+  Governors play silently, SYSTEM notes carry failures, and old saves
+  drop untagged leader chat on load.
+- Chat and decision split. Chat is a plain text streamed call with
+  real board context: pieces and positions, wars, standings, techs,
+  recent events and the conversation, 4096 context. Then one tiny
+  JSON decision call on the same warm prefix.
+- Timeout means silence, not total time. 60 seconds default for a cold
+  load to produce a first token, 20 silent seconds after that, 30
+  second cap on the warm decision. Chat success clears the bench
+  count; a decision failure alone never benches a talking model.
+- Relations carries the last pipeline per leader: prompt, responses,
+  timings, error. Save format still version 4.
+
+2.5, art, sound, coaching, packaging
+- Map redrawn in the same Swiss and Bauhaus language, richer: four
+  terrain variants per type, pine and round forest, varied peaks,
+  cased roads, rail with ties and a steel core, shaped resource
+  badges (diamond strategic, circle luxury, square wheat), ink cased
+  borders, cartographer fog.
+- Cities show their age: timber and pitched roofs, then brick,
+  chimneys and smoke, then flat towers, lit windows and a pulsing
+  relay mast. Capital banners, garrisons step to the corner, labels
+  draw last with collision nudges and a population pill far out.
+- Ambient motion at about 6 frames a second: water drift, chimney
+  smoke, camp fires and flags, signal pulses, selected unit bob,
+  impact starbursts. Reduced motion turns all of it off, and the
+  system reduced motion setting is honored on first run.
+- Static map layer cached whole. Late large map frame time fell from
+  about 24 ms to about 6 ms in headless measurement.
+- Leader posters instead of icons, winner banner on the end screen,
+  setup checkbox and chat selector layout fixes, dead player rank fix.
+- Score rebuilt as a deterministic plan: era layers, phrases with
+  rests, a lower minor pulse at war, one master compressor so pads
+  and stings cannot clip together. New effects for deals, Legends,
+  citizen rush, espionage, wonders and bombardment.
+- Advisor notes after the guide: one at a time, once each, for
+  unlinked cities, disorder, leaking gold, camps, government,
+  loyalty, Legends, citizen rush, rail, espionage, the Array,
+  switched off endings, scenarios and the last ten turns.
+- Popup tuning: rival on rival beats go to the feed, twins dedupe,
+  ruins announce once. Fast rival turns pad nothing. Council waiting
+  names the leader, the model, the elapsed time and what happens next.
+- One click Windows launcher plus a Mac and Linux script, this
+  changelog, troubleshooting in the README.
+- Accessibility: map cursor on arrow keys, Shift and arrows pan,
+  plus and minus zoom, 0 fit, Esc skips a rival turn, focus states
+  and modal focus, relations as buttons, civ text colors that pass
+  contrast, large text setting, color never the only signal.
+- Save robustness: damaged saves refused in plain words, home screen
+  recovery from a turn start autosave, unclean session note, storage
+  full message, import size guard. Save format is still version 4.
+
+2.4, balance and the deferred mechanics
+- 120 simulated games a tuning round. Road links and rail, wonder
+  obsolescence, citizen rush, Legends, victory toggles, validated
+  scenario JSON, leaders who reference deals, spies and grudges by
+  date. Save version 4, versions 2 and 3 migrate.
+
+2.3, the Hollow and polish
+- Camps, raiders and Old Relay ruins, rival turn playback, generated
+  era music, scripted first game guide, rotating autosaves, undo up
+  to 10 actions.
+
+2.2, depth and the screens
+- 25 techs in 3 eras, workers, rivers, resources, culture and
+  loyalty, happiness, corruption, sliders, governments, wonders, a
+  bargaining table, espionage, six victories, and every screen to
+  run them while world chat stays live.
+
+2.1, the local model game
+- Three rivals, each playable by a different Ollama model or a built
+  in governor. Chat first, orders after, engine owned rules, grudges
+  as state. Model lag patch from a real laptop test: staggered
+  councils, 90 token replies, benching after two timeouts.
+
+Originality: every name, number, line, shape and note in this game is
+original PARKS work, generated or drawn in code. No assets, text or
+art from any other game. Genre mechanics are genre mechanics.
