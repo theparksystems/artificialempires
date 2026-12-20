@@ -1,5 +1,25 @@
 ARTIFICIAL EMPIRE CHANGELOG
 
+1.03, free release honesty and local server hardening
+- The home screen and manual still carried the old paid Library
+  wording. The game is free open source now, and both say so.
+- OLLAMA_HOST accepts Ollama's own host:port form, not only a full
+  URL. An unusable value is named plainly and the governors play,
+  instead of a wrong "No Ollama" note.
+- The local server refuses API requests from other sites' pages and
+  under other host names, so a drive by page cannot make your Ollama
+  generate. Oversize requests get a plain 413 instead of a dropped
+  connection. A non Ollama answer at the Ollama address, and junk
+  model entries, are reported as what they are.
+- CIV_PORT junk stops with a plain message instead of silently
+  binding a different port than the launcher printed.
+- README license path fixed for the loose shop files, shop and
+  GitHub copies unified, desktop window limit stated plainly.
+- Checked Dec 20, 2026: shipped 1.02 played in headless Chromium
+  against a mock Ollama, 47 of 47, no console errors; full zero
+  model games end clean in the engine; patched server suite green.
+  Real Ollama speed and the Windows launcher stay unproven.
+
 1.02, pre-test QA, chat rendering
 - Streamed tokens were only going to a one line progress readout under
   the map. They now stream into the world chat itself as a live leader

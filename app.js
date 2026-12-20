@@ -5,7 +5,7 @@ const E = window.Empire;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const APP_VERSION = "1.02";
+const APP_VERSION = "1.03";
 let st = null, sel = null, busy = false, models = [], modelInfo = [], ollamaOk = false, ollamaNote = "";
 let cam = { t: 32, ox: 0, oy: 0 }, hover = null, flashes = [], moveAnim = null;
 let playbackGhost = null, playbackSkip = false, turnSnapshot = null, undoHistory = [];
@@ -231,7 +231,7 @@ async function refreshModels() {
   renderLeaderCards();
 }
 function renderHome() {
-  $("home-version").textContent = "VERSION " + APP_VERSION + " · PARKS LIBRARY · NO CLOUD, NO KEYS";
+  $("home-version").textContent = "VERSION " + APP_VERSION + " · FREE OPEN SOURCE · NO CLOUD, NO KEYS";
   $("home-leaders").innerHTML = [1, 2, 3].map(i =>
     `<div class="leader-mini">${portrait(i, 64)}<b>${esc(E.CIVDEF[i].leader)}</b><small>${E.CIVDEF[i].name} · ${esc(E.CIVDEF[i].bonus)}</small></div>`).join("");
   const auto = localStorage.getItem("empire-autosave");

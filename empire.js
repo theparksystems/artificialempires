@@ -17,9 +17,34 @@ const fs = require("fs");
 const path = require("path");
 const { exec } = require("child_process");
 
-const PORT = (() => { const p = parseInt(process.env.CIV_PORT || "8768", 10);
-  return Number.isInteger(p) && p > 0 && p < 65536 ? p : 8768; })();
-const OLLAMA = (process.env.OLLAMA_HOST || "http://127.0.0.1:11434").replace(/\/+$/, "");
+function failStart(msg) {
+  console.error("Artificial Empire: " + msg);
+  process.exit(1);
+}
+
+const portRaw = (process.env.CIV_PORT || "8768").trim();
+if (!/^\d+$/.test(portRaw) || Number(portRaw) < 1 || Number(portRaw) > 65535) {
+  failStart("CIV_PORT must be a whole number from 1 to 65535, got \"" + portRaw +
+    "\". Leave it unset for 8768.");
+}
+const PORT = Number(portRaw);
+
+// Ollama's own OLLAMA_HOST is usually host:port with no scheme. Accept
+// that form and the full URL form, and strip every trailing slash. A
+// value that is not a usable address does not stop the game: zero
+// models is a full game, so it is named plainly and governors play.
+function normalizeOllama(raw) {
+  let value = (raw || "http://127.0.0.1:11434").trim().replace(/\/+$/, "");
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) value = "http://" + value;
+  let url;
+  try { url = new URL(value); } catch (e) { return null; }
+  if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+  return value;
+}
+const OLLAMA = normalizeOllama(process.env.OLLAMA_HOST);
+const OLLAMA_BAD = OLLAMA ? null :
+  "OLLAMA_HOST is not a usable address: \"" + process.env.OLLAMA_HOST +
+  "\". Try 127.0.0.1:11434. The built in governors still play the full game.";
 const FILES = { "/": ["index.html", "text/html; charset=utf-8"],
   "/index.html": ["index.html", "text/html; charset=utf-8"],
   "/styles.css": ["styles.css", "text/css; charset=utf-8"],
@@ -32,6 +57,33 @@ function send(res, code, type, body) {
   res.end(body);
 }
 const json = (res, code, obj) => send(res, code, "application/json", JSON.stringify(obj));
+
+// The game is a local tool. Refuse API requests that arrive under some
+// other site's name (DNS rebinding) or from another site's page (a
+// drive by page making your Ollama generate). The page itself is same
+// origin, and tools with no Origin header still work.
+function localRequest(req) {
+  const host = String(req.headers.host || "").toLowerCase();
+  if (!/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(host)) return false;
+  const origin = req.headers.origin;
+  if (origin && !/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(origin)) return false;
+  return true;
+}
+
+// Read a request body with a hard cap. Oversize gets a plain 413 the
+// page can show, never a dropped socket.
+function readBody(req, res, cap, done) {
+  let body = "", bytes = 0, refused = false;
+  req.on("data", c => {
+    bytes += c.length;
+    if (bytes > cap) {
+      if (!refused) { refused = true; json(res, 413, { error: "Request too large" }); }
+      return;
+    }
+    body += c;
+  });
+  req.on("end", () => { if (!refused) done(body); });
+}
 
 async function ollama(pathname, options, timeoutMs) {
   const ctl = new AbortController();
@@ -47,15 +99,27 @@ const server = http.createServer(async (req, res) => {
     try { return send(res, 200, type, fs.readFileSync(path.join(__dirname, file))); }
     catch (e) { return send(res, 500, "text/plain", "Missing game file: " + file + ". Keep the whole folder together."); }
   }
+  if (url.pathname.startsWith("/api/") && !localRequest(req)) {
+    return json(res, 403, { ok: false, error: "Local requests only" });
+  }
   if (req.method === "GET" && url.pathname === "/api/models") {
+    if (OLLAMA_BAD) return json(res, 200, { ok: false, models: [], error: OLLAMA_BAD });
     try {
       const r = await ollama("/api/tags", null, 4000);
-      if (!r.ok) return json(res, 200, { ok: false, models: [], error: "Ollama answered " + r.status });
-      const data = await r.json();
-      const modelInfo = (data.models || []).filter(m => m && m.name).map(m => ({
-        name: m.name, size: Number(m.size) || 0,
-        params: (m.details && m.details.parameter_size) || "",
-        quant: (m.details && m.details.quantization_level) || "" }))
+      if (!r.ok) return json(res, 200, { ok: false, models: [], host: OLLAMA, error: "Ollama answered " + r.status });
+      let data;
+      try { data = await r.json(); } catch (e) { data = null; }
+      if (!data || !Array.isArray(data.models)) {
+        return json(res, 200, { ok: false, models: [], host: OLLAMA,
+          error: "Something answered at " + OLLAMA + " but it is not Ollama. " +
+            "The built in governors still play the full game." });
+      }
+      const modelInfo = data.models
+        .filter(m => m && typeof m.name === "string" && m.name)
+        .map(m => ({
+          name: m.name, size: Number(m.size) || 0,
+          params: (m.details && typeof m.details.parameter_size === "string") ? m.details.parameter_size : "",
+          quant: (m.details && typeof m.details.quantization_level === "string") ? m.details.quantization_level : "" }))
         .sort((a, b) => a.name.localeCompare(b.name));
       return json(res, 200, { ok: true, models: modelInfo.map(m => m.name), modelInfo, host: OLLAMA });
     } catch (e) {
@@ -64,12 +128,11 @@ const server = http.createServer(async (req, res) => {
     }
   }
   if (req.method === "POST" && url.pathname === "/api/warmup") {
-    let body = "";
-    req.on("data", c => { body += c; if (body.length > 4096) req.destroy(); });
-    req.on("end", async () => {
+    readBody(req, res, 4096, async body => {
       let p; try { p = JSON.parse(body); } catch (e) { return json(res, 400, { error: "Bad JSON" }); }
       if (!p || typeof p.model !== "string" || !p.model || p.model.length > 200)
         return json(res, 400, { error: "Bad warmup payload" });
+      if (OLLAMA_BAD) return json(res, 502, { ok: false, error: OLLAMA_BAD });
       try {
         // Empty prompt is Ollama's load only call. Same context as councils,
         // so the warm copy is the copy the game actually uses.
@@ -77,16 +140,18 @@ const server = http.createServer(async (req, res) => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ model: p.model, prompt: "", stream: false,
             keep_alive: "30m", options: { num_ctx: 4096 } }) }, 120000);
-        await r.text().catch(() => ""); // headers are not a loaded model; wait for the load call to finish
-        return json(res, r.ok ? 200 : 502, { ok: r.ok });
-      } catch (e) { return json(res, 504, { ok: false }); }
+        const text = await r.text().catch(() => ""); // headers are not a loaded model; wait for the load call to finish
+        if (r.ok) return json(res, 200, { ok: true });
+        let detail = "";
+        try { detail = JSON.parse(text).error || ""; } catch (e) { /* plain status below */ }
+        return json(res, 502, { ok: false,
+          error: typeof detail === "string" && detail ? detail : "Ollama answered " + r.status });
+      } catch (e) { return json(res, 504, { ok: false, error: "Ollama unreachable" }); }
     });
     return;
   }
   if (req.method === "POST" && url.pathname === "/api/chat") {
-    let body = "";
-    req.on("data", c => { body += c; if (body.length > 65536) req.destroy(); });
-    req.on("end", async () => {
+    readBody(req, res, 65536, async body => {
       let p;
       try { p = JSON.parse(body); } catch (e) { return json(res, 400, { error: "Bad JSON" }); }
       if (!p || typeof p.model !== "string" || !p.model || p.model.length > 200 ||
@@ -117,6 +182,7 @@ const server = http.createServer(async (req, res) => {
       res.flushHeaders();
       const emit = o => res.write(JSON.stringify(Object.assign({ serverMs: Date.now() - t0 }, o)) + "\n");
       emit({ type: "sent", stage, model: p.model });
+      if (OLLAMA_BAD) { emit({ type: "error", error: OLLAMA_BAD }); return res.end(); }
       try {
         arm(timeoutMs);
         const r = await fetch(OLLAMA + "/api/chat", { method: "POST", signal: ctl.signal,

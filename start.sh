@@ -16,5 +16,5 @@ if [ ! -f empire.js ]; then
   echo "empire.js is missing. Keep the whole artificial-empire folder together."
   exit 1
 fi
-echo "ARTIFICIAL EMPIRE at http://127.0.0.1:${CIV_PORT:-8768}  (Ctrl+C stops it)"
+echo "ARTIFICIAL EMPIRE starting. The address prints below. (Ctrl+C stops it)"
 exec node empire.js

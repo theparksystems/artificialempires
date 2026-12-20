@@ -1,4 +1,4 @@
-ARTIFICIAL EMPIRE 1.02 by PARKSystems
+ARTIFICIAL EMPIRE 1.03 by PARKSystems
 
 A tight empire game where each of the three rival leaders can be a
 different AI model running on your own machine. They read the world
@@ -18,7 +18,8 @@ Mac and Linux: ./start.sh
 By hand, anywhere: node empire.js
 
 Your browser opens at http://127.0.0.1:8768
-Ollama somewhere else? OLLAMA_HOST=http://127.0.0.1:11434 node empire.js
+Ollama somewhere else? OLLAMA_HOST=127.0.0.1:11434 node empire.js
+The full URL form works too: OLLAMA_HOST=http://127.0.0.1:11434
 
 NO MODELS IS A FULL GAME
 With zero models, built in governors play everything, silently:
@@ -133,7 +134,9 @@ any time, even while rivals think. Say a name or use the selector
 to address a leader.
 
 HONEST LIMITS
-This is a small, finished strategy game, not Civilization. One
+This is a small, finished strategy game, not Civilization. It is
+built for a desktop browser window; a phone width window squeezes
+the map and panels badly. One
 continent, so ships explore and shell coasts instead of carrying
 armies. No multiplayer and no air war, by scope. Scenarios are
 starting conditions, not a full mod system. Art and music are
@@ -184,4 +187,5 @@ art, text, names or assets from any other game. It is a small local
 model empire game in a genre with big ancestors, and it says so.
 CHANGELOG.txt carries the version history.
 
-PARKS Library member build. Source available to members.
+Free and open source under MIT. Part of the free PARKS tools at
+https://www.thisiskira.online/shop/artificial-empire/
