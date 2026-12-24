@@ -1,5 +1,15 @@
 ARTIFICIAL EMPIRE CHANGELOG
 
+1.04, browser disconnect stops the model call
+- Closing the page while a model was replying, or while it was still
+  loading and had not answered, left the server call running, so
+  Ollama kept generating for nobody until a timeout. The server now
+  cancels the call to Ollama when the browser goes away early.
+- Checked Dec 24, 2026 against a mock Ollama (labeled mock): new
+  disconnect probes 4 of 4, the 1.03 server suite 30 of 30. Real
+  Ollama speed and the Windows launcher stay unproven, and Ian has
+  not graded it on his laptop yet. Label stays beta.
+
 1.03, free release honesty and local server hardening
 - The home screen and manual still carried the old paid Library
   wording. The game is free open source now, and both say so.

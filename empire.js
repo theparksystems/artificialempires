@@ -176,11 +176,16 @@ const server = http.createServer(async (req, res) => {
       const t0 = Date.now();
       let timer = null, sawToken = false;
       const arm = ms => { clearTimeout(timer); timer = setTimeout(() => ctl.abort(), ms); };
+      // If the browser goes away before the answer finishes, stop the
+      // upstream call too, so Ollama does not keep generating for nobody.
+      let clientGone = false;
+      res.on("close", () => { if (!res.writableEnded) { clientGone = true; ctl.abort(); } });
       if (res.socket) res.socket.setNoDelay(true);
       res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8",
         "Cache-Control": "no-store", "X-Accel-Buffering": "no" });
       res.flushHeaders();
-      const emit = o => res.write(JSON.stringify(Object.assign({ serverMs: Date.now() - t0 }, o)) + "\n");
+      const emit = o => { if (!clientGone && !res.destroyed && !res.writableEnded)
+        res.write(JSON.stringify(Object.assign({ serverMs: Date.now() - t0 }, o)) + "\n"); };
       emit({ type: "sent", stage, model: p.model });
       if (OLLAMA_BAD) { emit({ type: "error", error: OLLAMA_BAD }); return res.end(); }
       try {

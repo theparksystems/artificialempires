@@ -5,7 +5,7 @@ const E = window.Empire;
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const APP_VERSION = "1.03";
+const APP_VERSION = "1.04";
 let st = null, sel = null, busy = false, models = [], modelInfo = [], ollamaOk = false, ollamaNote = "";
 let cam = { t: 32, ox: 0, oy: 0 }, hover = null, flashes = [], moveAnim = null;
 let playbackGhost = null, playbackSkip = false, turnSnapshot = null, undoHistory = [];

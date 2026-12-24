@@ -1,4 +1,4 @@
-ARTIFICIAL EMPIRE 1.03 by PARKSystems
+ARTIFICIAL EMPIRE 1.04 by PARKSystems
 
 A tight empire game where each of the three rival leaders can be a
 different AI model running on your own machine. They read the world
